@@ -28,3 +28,32 @@ def project_points(points_3d, R, t, K):
     rvec, _ = cv2.Rodrigues(R)
     px, _ = cv2.projectPoints(points_3d, rvec, t, K, None)
     return px.reshape(-1, 2)
+
+def _rz(a):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+
+
+def _ry(a):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+
+
+def _rx(a):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+
+
+def pose_from_attitude(camera_position, yaw_deg=0.0, pitch_deg=0.0, roll_deg=0.0):
+    """World->camera (R, t) for a camera with attitude relative to the runway frame.
+    Our convention (map the dataset's own convention onto this later):
+      yaw   > 0 : nose turned left of the runway heading
+      pitch > 0 : nose up
+      roll  > 0 : right wing down
+    """
+    yaw, pitch, roll = np.radians([yaw_deg, pitch_deg, roll_deg])
+    R_b2w = _rz(yaw) @ _ry(-pitch) @ _rx(roll)
+    R_c2w = R_b2w @ R_C2W_LEVEL
+    R = R_c2w.T
+    t = -R @ np.asarray(camera_position, dtype=np.float64)
+    return R, t

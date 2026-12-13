@@ -55,11 +55,8 @@ Hafiza Sundas (Professor)
 
 ### test_geometry_loop
 dist  500 m | max corner error 0.4 px | pose error [along, lateral, height] = [21.2  0.   5.6] m
-
 dist 1000 m | max corner error 0.4 px | pose error [along, lateral, height] = [38.4  0.   5.9] m
-
 dist 1500 m | max corner error 0.3 px | pose error [along, lateral, height] = [12.7  0.   1.6] m
-
 dist 3000 m | max corner error 0.5 px | pose error [along, lateral, height] = [0.1  0.  4. ] m
 
 ### test_kalman_sim
