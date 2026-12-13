@@ -53,8 +53,17 @@ Hafiza Sundas (Professor)
 
 ## Results
 
-# test_geometry_loop
+### test_geometry_loop
 dist  500 m | max corner error 0.4 px | pose error [along, lateral, height] = [21.2  0.   5.6] m
+
 dist 1000 m | max corner error 0.4 px | pose error [along, lateral, height] = [38.4  0.   5.9] m
+
 dist 1500 m | max corner error 0.3 px | pose error [along, lateral, height] = [12.7  0.   1.6] m
+
 dist 3000 m | max corner error 0.5 px | pose error [along, lateral, height] = [0.1  0.  4. ] m
+
+### test_kalman_sim
+-4000 to -3000 m | raw RMSE [510.2  36.5  45.9] | filtered RMSE [334.5  11.8  18.2]  [along, lat, height] m
+-3000 to -2000 m | raw RMSE [308.1  22.3  27. ] | filtered RMSE [149.6   3.    8.3]  [along, lat, height] m
+-2000 to -1000 m | raw RMSE [154.5  11.9  14.2] | filtered RMSE [45.5  3.7  3.4]  [along, lat, height] m
+-1000 to  -300 m | raw RMSE [48.8  5.4  5.1] | filtered RMSE [19.5  1.6  2.2]  [along, lat, height] m
