@@ -1,0 +1,50 @@
+"""Check units and runway sizes in the label table.
+Usage: python check_labels.py data/lard_ges/labels_only.csv"""
+import sys
+import numpy as np
+import pandas as pd
+
+df = pd.read_csv(sys.argv[1] if len(sys.argv) > 1 else "data/lard_ges/labels_only.csv")
+print(len(df), "rows")
+
+# 1) Units. Which pair of unit guesses makes the distance columns agree with the height column?
+vert = np.radians(df["vertical_path_angle"].abs())
+lat = np.radians(df["lateral_path_angle"])
+print("\n1) Unit check: median error of height = (along + 305 m) * tan(vertical angle), for each guess")
+for name, kd, kh in [("along in NM, height in ft", 1852, 0.3048), ("along in km, height in m", 1000, 1.0),
+                     ("along in m,  height in m", 1, 1.0), ("along in NM, height in m", 1852, 1.0)]:
+    a, h = df["along_track_distance"].abs() * kd, df["height_above_runway"] * kh
+    err_h = (h - (a + 305) * np.tan(vert)).abs().median()
+    err_s = (df["slant_distance"] * kd - np.sqrt(a**2 + (a * np.tan(lat))**2 + h**2)).abs().median()
+    print(f"   {name:27s} height error {err_h:10.1f} m | slant error {err_s:10.1f} m")
+print("   (the right guess gives errors of a few meters or less)")
+
+NM, FT = 1852.0, 0.3048
+df["dist_m"] = df["along_track_distance"].abs() * NM
+
+# 2) How big is the runway in the image?
+P = {c: df[[f"x_{c}", f"y_{c}"]].to_numpy(float) for c in ["BL", "BR", "TR", "TL"]}
+xs = np.stack([P[c][:, 0] for c in ["BL", "BR", "TR", "TL"]], 1)
+ys = np.stack([P[c][:, 1] for c in ["BL", "BR", "TR", "TL"]], 1)
+df["area_px"] = 0.5 * np.abs((xs * np.roll(ys, -1, 1)).sum(1) - (ys * np.roll(xs, -1, 1)).sum(1))
+df["near_w"] = np.hypot(*(P["BR"] - P["BL"]).T)
+df["far_w"] = np.hypot(*(P["TR"] - P["TL"]).T)
+df["in_centre512"] = ((xs >= 256) & (xs < 768) & (ys >= 256) & (ys < 768)).all(1)
+df["in_image"] = ((xs >= 0) & (xs < 1024) & (ys >= 0) & (ys < 1024)).all(1)
+df["bin"] = pd.cut(df["dist_m"], [0, 1000, 2000, 3000, 4000, 6000, 9000])
+print("\n2) Runway size in pixels by distance (m): median area, near width, far width, and how often all corners sit in the central 512x512")
+out = df.groupby("bin", observed=True).agg(n=("area_px", "size"), area_px=("area_px", "median"), near_w=("near_w", "median"),
+                                           far_w=("far_w", "median"), in_centre512=("in_centre512", "mean")).round(2)
+print(out.to_string())
+print("   all four corners inside the 1024x1024 image:", round(df["in_image"].mean() * 100, 1), "%")
+print("   BL/BR lower in the image than TL/TR (near end at the bottom):",
+      round(((ys[:, 0] > ys[:, 3]) & (ys[:, 1] > ys[:, 2])).mean() * 100, 1), "%")
+
+# 3) Flags and oddities
+print("\n3) Other columns")
+print("   runway_in_cone:", df["runway_in_cone"].value_counts().to_dict())
+if "watermark_height" in df: print("   watermark_height values:", df["watermark_height"].value_counts().head(5).to_dict())
+for c in ["weather", "night", "time_to_landing"]:
+    if c in df: print(f"   {c}: {df[c].isna().mean() * 100:.0f}% missing")
+per = df.groupby(["airport", "runway"]).size()
+print("   airport/runway pairs:", len(per), "| images per pair (median):", int(per.median()))
