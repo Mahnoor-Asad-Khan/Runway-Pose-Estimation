@@ -4,7 +4,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-df = pd.read_csv(sys.argv[1] if len(sys.argv) > 1 else "data/lard_ges/labels_only.csv")
+df = pd.read_csv(sys.argv[1] if len(sys.argv) > 1 else "data/lard_flsim/labels_only.csv")
 print(len(df), "rows")
 
 # 1) Units. Which pair of unit guesses makes the distance columns agree with the height column?

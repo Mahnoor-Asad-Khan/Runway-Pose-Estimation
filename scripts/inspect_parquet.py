@@ -8,7 +8,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-ROOT = sys.argv[1] if len(sys.argv) > 1 else "data/lard_ges"
+ROOT = sys.argv[1] if len(sys.argv) > 1 else "data/lard_flsim"
 files = sorted(glob.glob(os.path.join(ROOT, "**", "*.parquet"), recursive=True))
 if not files:
     sys.exit("No .parquet files under " + ROOT)
